@@ -89,6 +89,8 @@ export interface Spec {
   /** 条件で読まれる名前。値オブジェクトを文字にするとき、読まれる項目だけを出すのに使う */
   readonly readFields: ReadonlyArray<string>;
   readonly invariantFields: ReadonlyArray<string>;
+  /** 操作と作る操作の本体がすべて spec のファイルにあり、どの項目を読むかを構文から確かめられる */
+  readonly readsVisible: boolean;
   /** 初期状態に足す組み合わせ（export const variants = [{ kind: "wait", assignee: "claude" }]） */
   readonly variants: ReadonlyArray<Readonly<Record<string, unknown>>>;
 }
@@ -161,6 +163,9 @@ export const loadSpec = (name: string, mod: Readonly<Record<string, unknown>>, o
     writtenFields: info?.writtenFields ?? [],
     readFields: info?.readFields ?? [],
     invariantFields: info?.invariantFields ?? [],
+    readsVisible:
+      info !== undefined &&
+      [...(factory === null ? [] : ["initial"]), ...Object.keys(mod).filter((k) => !RESERVED.has(k) && typeof mod[k] === "function")].every((n) => info.localFunctions.includes(n)),
     displayName: typeof mod.displayName === "string" && mod.displayName !== "" ? mod.displayName : titleCase(name),
     variants: Array.isArray(mod.variants) ? mod.variants.filter(isRecord) : [],
     groupBy: isRecord(mod.diagram) && typeof mod.diagram.groupBy === "string" ? mod.diagram.groupBy : null,

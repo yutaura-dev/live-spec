@@ -26,6 +26,8 @@ export interface StaticInfo {
   readonly writtenFields: ReadonlyArray<string>;
   /** 操作・不変条件・目指す状態の関数で読まれる名前（値オブジェクトの中の項目も含む） */
   readonly readFields: ReadonlyArray<string>;
+  /** このファイルの中に本体を書いた、export した関数の名前。ここにない操作は、読む項目を構文から見つけられない */
+  readonly localFunctions: ReadonlyArray<string>;
   /** 不変条件・目指す状態の関数で読まれる名前。操作の可否に効かなくても、決まりとして意味を持つ項目 */
   readonly invariantFields: ReadonlyArray<string>;
   /** export した型と、その項目（値オブジェクトのファイルで、値オブジェクトの型を読むのに使う） */
@@ -276,6 +278,15 @@ export const analyze = (source: string): StaticInfo => {
     writtenFields: properties.map((p) => p.field).filter((f) => written.has(f)),
     readFields: [...read].sort(),
     invariantFields: [...readFieldNames(body, new Set(["invariants", "goals"]))].sort(),
+    localFunctions: body.flatMap((node) => {
+      if (node.type !== "ExportNamedDeclaration" || node.declaration == null) return [];
+      const decl = node.declaration;
+      if (decl.type === "FunctionDeclaration" && decl.id != null) return [decl.id.name];
+      if (decl.type !== "VariableDeclaration") return [];
+      return decl.declarations.flatMap((d) =>
+        d.id.type === "Identifier" && (d.init?.type === "ArrowFunctionExpression" || d.init?.type === "FunctionExpression") ? [d.id.name] : [],
+      );
+    }),
     exportedTypes: exportedTypeDecls.map(({ name, doc, decl }) => ({
       name,
       doc,

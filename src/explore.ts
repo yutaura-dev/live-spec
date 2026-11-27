@@ -119,8 +119,10 @@ export const explore = (spec: Spec, options: ExploreOptions = {}): Graph => {
   // 図が読めなくなるため。実行は、データの項目も含めた値のまま続ける（画面の表示に使うため）。
   // 値の一覧を持つデータの項目（手間・並べ方など）は、どの操作も書き換えないので値が変わらず、状態を増やさない。
   // 見分けに残しておけば、操作の関数を別のファイルに置いて読み書きを見つけられなかったときにも、状態を誤ってまとめない。
+  // ただし、関数がすべてこのファイルにあって読まないと確かめられるなら外す。作る操作が入力をそのまま写すと、
+  // 値の一覧を持つ項目でも入力の例と登場人物の組み合わせの数だけ状態が分かれ、同じ名前の状態が並ぶため。
   const dataFields = new Set(spec.dataFields);
-  const unkeyed = new Set(spec.dataFields.filter((f) => spec.fields[f] === undefined));
+  const unkeyed = new Set(spec.dataFields.filter((f) => spec.readsVisible || spec.fields[f] === undefined));
   // オブジェクトの中の項目は、状態の名前に出すもの（判別子と、条件で読む項目）だけで見分ける。名前と見分けの規則が
   // ずれると、closure.reason のように名前に出ない値の違いで、同じ名前の状態が並ぶため。
   const read = new Set(spec.readFields);
