@@ -6,7 +6,8 @@ import { unionGraph } from "../src/render/union.ts";
 type Run = { status: "queued" | "running"; dispatch: "未手配" | "手配済み"; urgent: boolean };
 
 const dispatchRun = (r: Run): Run => ({ ...r, dispatch: "手配済み" });
-const startRun = (r: Run): Run => ({ ...r, status: "running", urgent: true });
+const startRun = (r: Run): Run => ({ ...r, status: "running" });
+const escalate = (r: Run): Run => ({ ...r, urgent: true });
 
 describe("重ね合わせた状態遷移図: 状態は値で突き合わせる", () => {
   it("initial の書き順だけが違っても、すべての状態と遷移が「変わらない」になる", () => {
@@ -33,6 +34,7 @@ describe("状態の名前: 項目は initial に書いた順に並べる", () =>
       actors: { 誰か: {} },
       dispatchRun,
       startRun,
+      escalate,
     });
 
     const labels = explore(spec).states.map((s) => s.label);
@@ -47,6 +49,7 @@ describe("状態の名前: 項目は initial に書いた順に並べる", () =>
       actors: { 誰か: {} },
       dispatchRun,
       startRun,
+      escalate,
     });
 
     const labels = explore(spec).states.map((s) => s.label);

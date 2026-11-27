@@ -474,14 +474,32 @@ const labeler = (all: ReadonlyArray<State>, declared: ReadonlyArray<string>, exc
   const keys = [...new Set(all.flatMap((v) => Object.keys(v)))]
     .filter((k) => !excluded.has(k) && new Set(all.map((v) => JSON.stringify(v[k]))).size > 1)
     .sort((a, b) => position(a) - position(b) || a.localeCompare(b));
-  return (values: State): string => {
-    const parts = keys.flatMap((k) => {
-      const v = values[k];
-      if (typeof v === "string") return [v];
-      if (typeof v === "boolean") return v ? [k] : [];
-      if (typeof v === "object" && v !== null && !Array.isArray(v)) return [formatValue(v, read)];
-      return [`${k}=${formatValue(v, read)}`];
+  const partOf = (values: State, k: string): ReadonlyArray<string> => {
+    const v = values[k];
+    if (typeof v === "string") return [v];
+    if (typeof v === "boolean") return v ? [k] : [];
+    if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+      const shown = formatValue(v, read);
+      // 中身を名前に出さないオブジェクトは「{…}」では何のことか読めないので、あるかないかだけを項目の名前で出す。
+      return shown === "{}" || shown === "{…}" ? [`${k}=あり`] : [shown];
+    }
+    return [`${k}=${formatValue(v, read)}`];
+  };
+  // 先に並べた項目の値で決まってしまう項目は、状態を見分ける役に立たないので名前に出さない
+  // （段階で承認のあるなしが決まるとき、「書き込み中 · approval=あり」と並べても、読み手に新しいことは伝わらない）。
+  const shownKeys: Array<string> = [];
+  for (const k of keys) {
+    const valueAt = new Map<string, string>();
+    const determined = all.every((v) => {
+      const before = JSON.stringify(shownKeys.map((s) => partOf(v, s)));
+      const part = JSON.stringify(partOf(v, k));
+      if (!valueAt.has(before)) valueAt.set(before, part);
+      return valueAt.get(before) === part;
     });
+    if (!determined) shownKeys.push(k);
+  }
+  return (values: State): string => {
+    const parts = shownKeys.flatMap((k) => partOf(values, k));
     return parts.length > 0 ? parts.join(" · ") : "初期状態";
   };
 };

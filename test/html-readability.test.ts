@@ -48,6 +48,11 @@ export const scenarios = {
 };
 `;
 
+const PREPARED_WITHOUT_SUBMIT = `
+/** 投入せずに準備する */
+export function prepareDry(r: Run): Run { ensure(r.status === "待機中", "待機中のときだけ"); return { ...r, status: "準備中" }; }
+`;
+
 const load = async (extra = "") => {
   const dir = mkdtempSync(join(tmpdir(), "live-spec-html-"));
   writeFileSync(join(dir, "run.spec.ts"), RUN_SPEC + extra);
@@ -84,15 +89,15 @@ describe("HTML の仕様書の見やすさ", { timeout: 60_000 }, () => {
   });
 
   it("操作カードの遷移は、変わる項目だけを出し、全体はホバーで見せる", async () => {
-    const { spec, graph } = await load();
+    const { spec, graph } = await load(PREPARED_WITHOUT_SUBMIT);
 
     const html = await renderHtml(spec, graph);
 
-    expect(html).toContain('<span class="flow" title="準備中 · submitted → 実行中 · submitted">準備中 → 実行中</span>');
+    expect(html).toContain('<span class="flow" title="準備中 · submitted → 実行中 · submitted&#10;準備中 → 実行中">準備中 → 実行中</span>');
   });
 
   it("シナリオの手順の遷移も、変わる項目だけを出し、全体はホバーで見せる", async () => {
-    const { spec, graph } = await load();
+    const { spec, graph } = await load(PREPARED_WITHOUT_SUBMIT);
 
     const html = await renderHtml(spec, graph);
 

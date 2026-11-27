@@ -294,7 +294,8 @@ const unusedFields = (spec: Spec, graph: Graph, options: Pick<ExploreOptions, "b
   };
 
   // 関連の項目（ほかのドメインオブジェクトを指す項目）は、データの構造を表すもので、操作の可否に効かないのが普通なので除く。
-  const refs = new Set([...spec.refs.map((r) => r.field), ...spec.dataFields]);
+  // 不変条件や目指す状態で読む項目も除く。可否に効かなくても、決まりとして意図が書いてあるため。
+  const refs = new Set([...spec.refs.map((r) => r.field), ...spec.dataFields, ...spec.invariantFields]);
   return fields
     .filter((f) => !used(f) && !refs.has(f))
     .map((field) => ({

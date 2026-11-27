@@ -37,7 +37,7 @@ describe("オブジェクトの中のデータの項目", () => {
 
     const { graph } = await loadObject(path);
 
-    expect(graph.states.map((s) => s.label).sort()).toEqual(["closed · { outcome: done }", "open · closure=なし"]);
+    expect(graph.states.map((s) => s.label).sort()).toEqual(["closed", "open"]);
     expect(graph.findings).toEqual([]);
   });
 
@@ -48,6 +48,6 @@ describe("オブジェクトの中のデータの項目", () => {
 
     const { graph } = await loadObject(path);
 
-    expect(graph.states.map((s) => s.label).sort()).toEqual(["closed · { outcome: done }", "open · closure=なし"]);
+    expect(graph.states.map((s) => s.label).sort()).toEqual(["closed", "open"]);
   });
 });

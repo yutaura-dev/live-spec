@@ -26,6 +26,8 @@ export interface StaticInfo {
   readonly writtenFields: ReadonlyArray<string>;
   /** 操作・不変条件・目指す状態の関数で読まれる名前（値オブジェクトの中の項目も含む） */
   readonly readFields: ReadonlyArray<string>;
+  /** 不変条件・目指す状態の関数で読まれる名前。操作の可否に効かなくても、決まりとして意味を持つ項目 */
+  readonly invariantFields: ReadonlyArray<string>;
   /** export した型と、その項目（値オブジェクトのファイルで、値オブジェクトの型を読むのに使う） */
   readonly exportedTypes: ReadonlyArray<{ readonly name: string; readonly doc: string | null; readonly properties: ReadonlyArray<Property> }>;
 }
@@ -273,6 +275,7 @@ export const analyze = (source: string): StaticInfo => {
     creationFields,
     writtenFields: properties.map((p) => p.field).filter((f) => written.has(f)),
     readFields: [...read].sort(),
+    invariantFields: [...readFieldNames(body, new Set(["invariants", "goals"]))].sort(),
     exportedTypes: exportedTypeDecls.map(({ name, doc, decl }) => ({
       name,
       doc,
@@ -298,7 +301,7 @@ const constObjectOf = (init: t.Expression): Array<{ readonly value: string; read
 
 // 状態の項目を読んでいる名前を集める。画面（surface）は表示に使うだけなので数えない。
 // 状態以外のオブジェクトの同じ名前の項目も数えてしまうが、そのときは状態の項目として扱う側に倒れるだけなので害はない。
-const readFieldNames = (body: ReadonlyArray<t.Statement>): Set<string> => {
+const readFieldNames = (body: ReadonlyArray<t.Statement>, only?: ReadonlySet<string>): Set<string> => {
   const names = new Set<string>();
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(visit);
@@ -339,6 +342,10 @@ const readFieldNames = (body: ReadonlyArray<t.Statement>): Set<string> => {
   };
   for (const node of body) {
     const decl = node.type === "ExportNamedDeclaration" ? node.declaration : node;
+    if (only !== undefined) {
+      if (decl?.type === "VariableDeclaration") for (const d of decl.declarations) if (d.id.type === "Identifier" && only.has(d.id.name)) visit(d.init);
+      continue;
+    }
     if (decl?.type === "FunctionDeclaration" && decl.id?.name === "surface") continue;
     if (decl?.type === "VariableDeclaration" && decl.declarations.some((d) => d.id.type === "Identifier" && d.id.name === "surface")) continue;
     visit(node);
